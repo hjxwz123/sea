@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Hainan Coast — Open World</title>
+  <meta name="description" content="A photorealistic, infinite open-world coastline rendered in real time with Three.js — walk the granite shore or fly the seaplane." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='26' r='12' fill='%23f2c27b'/%3E%3Crect x='6' y='40' width='52' height='5' rx='2.5' fill='%236fc3c4'/%3E%3Crect x='14' y='50' width='36' height='4' rx='2' fill='%236fc3c4' opacity='.6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <canvas id="flighthud" class="hidden"></canvas>
+
+  <div id="loader">
+    <div class="loader-inner">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <h1>Hainan Coast</h1>
+        <p class="sub">An infinite open world, rendered in real time</p>
+      </div>
+      <div class="progress"><div class="bar" id="loadbar"></div></div>
+      <p class="status" id="loadstatus">Preparing…</p>
+    </div>
+  </div>
+
+  <div id="intro" class="hidden">
+    <div class="intro-card">
+      <h2>Hainan Coast</h2>
+      <p class="lede">Granite boulders, warm tropical water and golden light. Walk the shore, take the seaplane from the jetty behind you, and explore islands, bays and mountains that go on forever.</p>
+      <div class="intro-actions">
+        <button id="start" class="primary">Explore on foot</button>
+        <button id="start-fly" class="ghost-light">Take off in the seaplane</button>
+      </div>
+      <div class="keys">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>move</span></div>
+        <div><kbd>Mouse</kbd><span>look · hold right to zoom</span></div>
+        <div><kbd>Shift</kbd><span>run</span></div>
+        <div><kbd>Space</kbd><span>jump / swim up</span></div>
+        <div><kbd>E</kbd><span>interact · board the seaplane</span></div>
+        <div><kbd>G</kbd><span>flight mode anywhere</span></div>
+        <div><kbd>M</kbd><span>map, waypoints &amp; travel</span></div>
+        <div><kbd>P</kbd><span>photo mode</span></div>
+        <div><kbd>F</kbd><span>free camera</span></div>
+        <div><kbd>?</kbd><span>all controls</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-tl">
+      <div class="place" id="hud-place">Hainan Coast</div>
+      <div class="meta"><span id="hud-time">17:25</span> · <span id="hud-mode">Walking</span><span id="hud-disc"></span></div>
+    </div>
+    <div class="hud-compass"><canvas id="compass"></canvas></div>
+    <div class="hud-tr">
+      <span id="hud-fps">— fps</span>
+    </div>
+    <div class="hud-bl">
+      <span id="hud-coords">0, 0</span>
+    </div>
+    <div class="hud-br" id="hud-hints"></div>
+    <div id="prompt" class="prompt hidden"><kbd id="prompt-key">E</kbd><span id="prompt-text">Board the seaplane</span></div>
+    <div id="zoomhint" class="zoomhint hidden"></div>
+  </div>
+  <div id="toasts"></div>
+
+  <div id="crash" class="hidden">
+    <div class="crash-card">
+      <h3 id="crash-title">Crashed</h3>
+      <p id="crash-text">The aircraft will be returned to its last safe position.</p>
+    </div>
+  </div>
+
+  <div id="paused" class="hidden"><button class="primary" id="paused-resume">Click to continue</button></div>
+
+  <div id="map" class="hidden">
+    <div class="map-wrap">
+      <div class="map-canvas-wrap">
+        <canvas id="mapcanvas"></canvas>
+        <div class="map-overlay-tl">
+          <div class="map-title">Map</div>
+          <div class="map-sub" id="map-cursor">—</div>
+        </div>
+        <div class="map-zoom">
+          <button class="ghost icon" id="map-zin" aria-label="Zoom in">+</button>
+          <button class="ghost icon" id="map-zout" aria-label="Zoom out">−</button>
+          <button class="ghost icon" id="map-me" aria-label="Centre on me">◎</button>
+        </div>
+        <div class="map-scale"><div class="map-scale-bar" id="map-scalebar"></div><span id="map-scaletext">1 km</span></div>
+      </div>
+      <aside class="map-side">
+        <div class="map-side-head">
+          <h3>Places</h3>
+          <button class="ghost small" id="map-close">Close <kbd>M</kbd></button>
+        </div>
+        <p class="map-count" id="map-count"></p>
+        <ul class="map-list" id="map-list"></ul>
+        <div class="map-wp hidden" id="map-wp">
+          <div class="map-wp-title" id="map-wp-title">Waypoint</div>
+          <div class="map-wp-sub" id="map-wp-sub"></div>
+          <div class="map-wp-actions">
+            <button class="primary small" id="map-travel">Travel here</button>
+            <button class="ghost small" id="map-clear">Clear</button>
+          </div>
+        </div>
+        <p class="map-help">Click to set a waypoint · drag to pan · scroll to zoom</p>
+      </aside>
+    </div>
+  </div>
+
+  <div id="photo" class="hidden">
+    <div class="photo-panel" id="photo-panel">
+      <div class="panel-head">
+        <h3>Photo mode</h3>
+        <button class="ghost small" id="photo-exit">Exit <kbd>P</kbd></button>
+      </div>
+      <p class="photo-help">Drag to look · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Space</kbd>/<kbd>C</kbd> up/down · scroll to zoom</p>
+      <label class="row"><span>Focal length <em id="pv-focal"></em></span><input id="p-focal" type="range" min="12" max="200" step="1" /></label>
+      <label class="row"><span>Roll <em id="pv-roll"></em></span><input id="p-roll" type="range" min="-30" max="30" step="0.5" /></label>
+      <label class="row check"><span>Depth of field</span><input id="p-dof" type="checkbox" /></label>
+      <label class="row"><span>Focus <em id="pv-focus"></em></span><input id="p-focus" type="range" min="0" max="1" step="0.001" /></label>
+      <label class="row"><span>Aperture <em id="pv-aperture"></em></span><input id="p-aperture" type="range" min="0" max="1" step="0.01" /></label>
+      <label class="row"><span>Exposure <em id="pv-exposure"></em></span><input id="p-exposure" type="range" min="-3" max="3" step="0.05" /></label>
+      <label class="row"><span>Filter</span>
+        <select id="p-filter">
+          <option value="natural">Natural</option>
+          <option value="vivid">Vivid</option>
+          <option value="warm">Golden</option>
+          <option value="cool">Cool</option>
+          <option value="film">Faded film</option>
+          <option value="mono">Black &amp; white</option>
+        </select>
+      </label>
+      <label class="row"><span>Vignette <em id="pv-vignette"></em></span><input id="p-vignette" type="range" min="0" max="0.8" step="0.01" /></label>
+      <label class="row"><span>Time of day <em id="pv-time"></em></span><input id="p-time" type="range" min="0" max="24" step="0.01" /></label>
+      <label class="row"><span>Cloud cover <em id="pv-clouds"></em></span><input id="p-clouds" type="range" min="0" max="1" step="0.01" /></label>
+      <div class="row buttons">
+        <button class="primary" id="photo-capture">Capture photo</button>
+        <button class="ghost" id="photo-hide">Hide panel <kbd>H</kbd></button>
+      </div>
+    </div>
+    <div class="photo-flash" id="photo-flash"></div>
+  </div>
+
+  <div id="help" class="hidden">
+    <div class="panel help-panel">
+      <div class="panel-head">
+        <h3>Controls</h3>
+        <button class="ghost small" id="help-close">Close <kbd>?</kbd></button>
+      </div>
+      <div class="help-cols">
+        <section>
+          <h4>On foot</h4>
+          <dl>
+            <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>move</dd>
+            <dt><kbd>Shift</kbd></dt><dd>run</dd>
+            <dt><kbd>Space</kbd></dt><dd>jump · swim up</dd>
+            <dt><kbd>C</kbd></dt><dd>crouch</dd>
+            <dt><kbd>Right mouse</kbd></dt><dd>zoom (binoculars)</dd>
+            <dt><kbd>E</kbd></dt><dd>board the seaplane</dd>
+            <dt><kbd>G</kbd></dt><dd>flight mode from anywhere</dd>
+            <dt><kbd>F</kbd></dt><dd>free camera (wheel: speed)</dd>
+          </dl>
+        </section>
+        <section>
+          <h4>Seaplane</h4>
+          <dl>
+            <dt><kbd>Mouse</kbd></dt><dd>aim — the aircraft follows the reticle</dd>
+            <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>throttle (or mouse wheel)</dd>
+            <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>roll</dd>
+            <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>pitch · rudder</dd>
+            <dt><kbd>F</kbd></dt><dd>flaps</dd>
+            <dt><kbd>Space</kbd></dt><dd>level off</dd>
+            <dt><kbd>C</kbd></dt><dd>camera: chase · cockpit · cinematic</dd>
+            <dt><kbd>Right mouse</kbd></dt><dd>look around</dd>
+            <dt><kbd>L</kbd></dt><dd>landing light</dd>
+            <dt><kbd>E</kbd></dt><dd>step out (when stopped on the water)</dd>
+            <dt><kbd>R</kbd></dt><dd>reset to the last safe position</dd>
+          </dl>
+          <p class="help-tip">Take-off: full throttle, flaps to take-off, aim a little above the horizon. Landing: slow down, landing flaps, a shallow descent onto the water.</p>
+        </section>
+        <section>
+          <h4>Everywhere</h4>
+          <dl>
+            <dt><kbd>M</kbd></dt><dd>map · waypoints · travel</dd>
+            <dt><kbd>P</kbd></dt><dd>photo mode</dd>
+            <dt><kbd>T</kbd></dt><dd>time-lapse</dd>
+            <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>time of day</dd>
+            <dt><kbd>H</kbd></dt><dd>hide the interface</dd>
+            <dt><kbd>Esc</kbd></dt><dd>settings</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings" class="hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Settings</h3>
+        <button id="resume" class="primary small">Resume</button>
+      </div>
+      <label class="row"><span>Quality</span>
+        <select id="set-quality">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="ultra">Ultra</option>
+        </select>
+      </label>
+      <label class="row"><span>Weather</span>
+        <select id="set-weather">
+          <option value="">—</option>
+          <option value="golden">Golden hour (as in the photo)</option>
+          <option value="clear">Clear morning</option>
+          <option value="noon">Tropical noon</option>
+          <option value="overcast">Overcast</option>
+          <option value="dusk">Dusk</option>
+          <option value="night">Moonlit night</option>
+        </select>
+      </label>
+      <label class="row"><span>Time of day <em id="val-time"></em></span><input id="set-time" type="range" min="0" max="24" step="0.01" /></label>
+      <label class="row"><span>Cloud cover <em id="val-clouds"></em></span><input id="set-clouds" type="range" min="0" max="1" step="0.01" /></label>
+      <label class="row"><span>Haze <em id="val-haze"></em></span><input id="set-haze" type="range" min="0.5" max="6" step="0.05" /></label>
+      <label class="row"><span>Exposure <em id="val-exposure"></em></span><input id="set-exposure" type="range" min="-2" max="2" step="0.05" /></label>
+      <label class="row"><span>Field of view <em id="val-fov"></em></span><input id="set-fov" type="range" min="40" max="90" step="1" /></label>
+      <label class="row"><span>Mouse sensitivity <em id="val-sens"></em></span><input id="set-sens" type="range" min="0.3" max="2.5" step="0.05" /></label>
+      <label class="row check"><span>Time-lapse</span><input id="set-timelapse" type="checkbox" /></label>
+      <label class="row check"><span>Sound</span><input id="set-sound" type="checkbox" checked /></label>
+      <div class="row buttons">
+        <button id="btn-spawn" class="ghost">Return to the rocks</button>
+        <button id="btn-jetty" class="ghost">Go to the seaplane</button>
+        <button id="btn-random" class="ghost">Teleport somewhere new</button>
+        <button id="btn-help" class="ghost">Controls</button>
+      </div>
+      <p class="credits">Photoscanned textures and plant models: Poly Haven (CC0). Everything else is generated procedurally.</p>
+    </div>
+  </div>
+
+  <div id="error" class="hidden"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

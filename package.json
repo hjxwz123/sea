@@ -1,0 +1,22 @@
+{
+  "name": "hainan-coast",
+  "version": "1.0.0",
+  "description": "Photorealistic, infinite open-world coastline inspired by a photo of the Hainan shore (Three.js)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 8082",
+    "build": "vite build",
+    "start": "vite build && vite preview --host 0.0.0.0 --port 8082 --strictPort",
+    "serve": "vite preview --host 0.0.0.0 --port 8082 --strictPort",
+    "assets": "node tools/fetch-assets.mjs && node tools/build-assets.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.16.0",
+    "sharp": "^0.35.5",
+    "vite": "^8.3.5"
+  }
+}
